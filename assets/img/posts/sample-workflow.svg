@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 180" width="720" height="180" role="img" aria-label="博客发布流程示意">
+  <rect width="720" height="180" rx="12" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1.5"/>
+  <rect x="36" y="56" width="176" height="68" rx="8" fill="#ffffff" stroke="#0969da" stroke-width="1.5"/>
+  <text x="124" y="86" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="15" font-weight="600" fill="#1f2328">1. 本地编写</text>
+  <text x="124" y="108" text-anchor="middle" font-family="monospace" font-size="12" fill="#59636e">_posts/YYYY-MM-DD.md</text>
+
+  <path d="M222 90 H262" stroke="#59636e" stroke-width="2" stroke-linecap="round"/>
+  <polygon points="262,84 274,90 262,96" fill="#59636e"/>
+
+  <rect x="276" y="56" width="168" height="68" rx="8" fill="#ffffff" stroke="#0969da" stroke-width="1.5"/>
+  <text x="360" y="86" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="15" font-weight="600" fill="#1f2328">2. Docker 预览</text>
+  <text x="360" y="108" text-anchor="middle" font-family="monospace" font-size="12" fill="#59636e">localhost:4000</text>
+
+  <path d="M454 90 H494" stroke="#59636e" stroke-width="2" stroke-linecap="round"/>
+  <polygon points="494,84 506,90 494,96" fill="#59636e"/>
+
+  <rect x="508" y="56" width="176" height="68" rx="8" fill="#ffffff" stroke="#1a7f37" stroke-width="1.5"/>
+  <text x="596" y="86" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="15" font-weight="600" fill="#1f2328">3. 推送自动部署</text>
+  <text x="596" y="108" text-anchor="middle" font-family="monospace" font-size="12" fill="#59636e">tiandaren.github.io</text>
+</svg>
