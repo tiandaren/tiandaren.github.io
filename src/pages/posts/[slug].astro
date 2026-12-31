@@ -30,9 +30,8 @@ const tocHeadings = post.data.toc
 ---
 
 <BaseLayout title={post.data.title} description={getExcerpt(post, 150)}>
-  <article>
+  <article class="article-wrap">
     <header class="article-header">
-      <a href="/" class="back-link">← 返回首页</a>
       <h1 class="article-title">{post.data.title}</h1>
       <div class="article-meta">
         <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time>
@@ -52,9 +51,9 @@ const tocHeadings = post.data.toc
 
       {
         post.data.tags.length > 0 && (
-          <div class="pill-list">
+          <div class="tag-list">
             {post.data.tags.map((tag) => (
-              <a href={`/tags/${encodeURIComponent(tag)}/`} class="pill">
+              <a href={`/tags/${encodeURIComponent(tag)}/`} class="tag-link">
                 #{tag}
               </a>
             ))}
@@ -65,16 +64,31 @@ const tocHeadings = post.data.toc
 
     {
       tocHeadings.length > 0 && (
-        <aside class="toc-box" aria-label="文章目录">
-          <p class="toc-title">目录</p>
-          <ul class="toc-list">
-            {tocHeadings.map((h) => (
-              <li class={h.depth === 3 ? 'toc-depth-3' : undefined}>
-                <a href={`#${h.slug}`}>{h.text}</a>
-              </li>
-            ))}
-          </ul>
-        </aside>
+        <>
+          <details class="toc-mobile">
+            <summary>文章目录</summary>
+            <ul class="toc-list">
+              {tocHeadings.map((h) => (
+                <li class={h.depth === 3 ? 'toc-depth-3' : undefined}>
+                  <a href={`#${h.slug}`}>{h.text}</a>
+                </li>
+              ))}
+            </ul>
+          </details>
+
+          <aside class="toc-desktop" aria-label="文章目录">
+            <div class="toc-desktop-inner">
+              <p class="toc-title">目录</p>
+              <ul class="toc-list">
+                {tocHeadings.map((h) => (
+                  <li class={h.depth === 3 ? 'toc-depth-3' : undefined}>
+                    <a href={`#${h.slug}`}>{h.text}</a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </aside>
+        </>
       )
     }
 
@@ -87,7 +101,7 @@ const tocHeadings = post.data.toc
         <nav class="post-nav" aria-label="文章导航">
           <div>
             {olderPost && (
-              <a href={`/posts/${getPostSlug(olderPost)}/`} class="post-nav-card">
+              <a href={`/posts/${getPostSlug(olderPost)}/`} class="post-nav-item">
                 <span class="post-nav-label">← 上一篇</span>
                 <span class="post-nav-title">{olderPost.data.title}</span>
               </a>
@@ -95,7 +109,7 @@ const tocHeadings = post.data.toc
           </div>
           <div>
             {newerPost && (
-              <a href={`/posts/${getPostSlug(newerPost)}/`} class="post-nav-card next">
+              <a href={`/posts/${getPostSlug(newerPost)}/`} class="post-nav-item next">
                 <span class="post-nav-label">下一篇 →</span>
                 <span class="post-nav-title">{newerPost.data.title}</span>
               </a>

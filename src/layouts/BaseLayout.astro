@@ -59,7 +59,38 @@ const currentYear = new Date().getFullYear();
 
     <footer class="site-footer" transition:persist="site-footer">
       <div class="container footer-inner">
-        <span>© {currentYear} {SITE.author}</span>
+        <div class="footer-left">
+          <svg
+            class="footer-motif"
+            width="44"
+            height="16"
+            viewBox="0 0 44 16"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <!-- 地面与远方铁轨 -->
+            <line x1="1" y1="14.5" x2="43" y2="14.5" opacity="0.45"></line>
+            <!-- 近处马车轮廓 -->
+            <rect x="3" y="6.5" width="9" height="5" rx="1.2"></rect>
+            <circle cx="5.5" cy="12.5" r="1.8"></circle>
+            <circle cx="10.5" cy="12.5" r="1.8"></circle>
+            <path d="M12 10.5h3.5"></path>
+            <!-- 远处火车轮廓与轻烟 -->
+            <rect x="26" y="9.5" width="6" height="3.2" rx="0.6"></rect>
+            <rect x="33" y="8.5" width="6.5" height="4.2" rx="0.6"></rect>
+            <line x1="37.5" y1="6.5" x2="37.5" y2="8.5"></line>
+            <path d="M37 5.2c-.8-.9-2.2-.8-3-.2" opacity="0.7"></path>
+            <circle cx="28" cy="13.4" r="0.9"></circle>
+            <circle cx="30.5" cy="13.4" r="0.9"></circle>
+            <circle cx="35" cy="13.4" r="0.9"></circle>
+            <circle cx="38" cy="13.4" r="0.9"></circle>
+          </svg>
+          <span>© {currentYear} {SITE.author}</span>
+        </div>
         <div class="footer-links">
           <a href={SITE.github} target="_blank" rel="noopener noreferrer">GitHub</a>
           <a href="/rss.xml" data-astro-reload>RSS</a>
@@ -75,6 +106,7 @@ const currentYear = new Date().getFullYear();
         window.__blogUiInit = true;
 
         let searchData = null;
+        let tocObserver = null;
 
         const updateActiveNav = () => {
           const path = window.location.pathname;
@@ -83,13 +115,48 @@ const currentYear = new Date().getFullYear();
             const active =
               href === '/'
                 ? path === '/' || path.startsWith('/posts/')
-                : path === href || path.startsWith(href);
+                : href === '/archives/'
+                  ? path.startsWith('/archives/') ||
+                    path.startsWith('/categories/') ||
+                    path.startsWith('/tags/')
+                  : path === href || path.startsWith(href);
             el.classList.toggle('active', active);
           });
           const navLinks = document.getElementById('nav-links');
           const menuBtn = document.getElementById('menu-toggle');
           if (navLinks) navLinks.classList.remove('open');
           if (menuBtn) menuBtn.setAttribute('aria-expanded', 'false');
+        };
+
+        const initTocSpy = () => {
+          if (tocObserver) {
+            tocObserver.disconnect();
+            tocObserver = null;
+          }
+          const tocLinks = Array.from(document.querySelectorAll('.toc-desktop a[href^="#"]'));
+          if (!tocLinks.length) return;
+          const headings = tocLinks
+            .map((a) => document.getElementById(decodeURIComponent(a.getAttribute('href').slice(1))))
+            .filter(Boolean);
+          if (!headings.length) return;
+
+          const setActive = (id) => {
+            tocLinks.forEach((a) => {
+              const targetId = decodeURIComponent(a.getAttribute('href').slice(1));
+              a.classList.toggle('active', targetId === id);
+            });
+          };
+
+          tocObserver = new IntersectionObserver(
+            (entries) => {
+              const visible = entries.find((e) => e.isIntersecting);
+              if (visible?.target?.id) setActive(visible.target.id);
+            },
+            { rootMargin: '-80px 0px -65% 0px', threshold: 0 }
+          );
+
+          headings.forEach((h) => tocObserver.observe(h));
+          setActive(headings[0].id);
         };
 
         const toggleTheme = () => {
@@ -197,8 +264,13 @@ const currentYear = new Date().getFullYear();
           }
         });
 
-        document.addEventListener('astro:page-load', updateActiveNav);
-        updateActiveNav();
+        const onPageLoad = () => {
+          updateActiveNav();
+          initTocSpy();
+        };
+
+        document.addEventListener('astro:page-load', onPageLoad);
+        onPageLoad();
       })();
     </script>
   </body>
