@@ -34,6 +34,11 @@ h5,
   font-family: $cjk-sans-stack;
 }
 
+#sidebar .site-title {
+  font-size: 1.35rem;
+  white-space: nowrap;
+}
+
 .content {
   font-size: 1.02rem;
   line-height: 1.85;

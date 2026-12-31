@@ -1,8 +1,8 @@
 ---
 title: 26年12月有关ai的一些思考
 date: 2026-12-13 22:42:00 +0800
-categories: [思考, AI]
-tags: [ai, 思考, 随笔]
+categories: [思考随笔]
+tags: [AI, 思考, 随笔]
 toc: false
 ---
 

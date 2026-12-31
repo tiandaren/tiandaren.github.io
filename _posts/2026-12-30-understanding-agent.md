@@ -1,8 +1,8 @@
 ---
 title: 什么是agent、为什么要做agent、怎么做agent、怎么工程化
 date: 2026-12-30 22:30:16 +0800
-categories: [技术, AI]
-tags: [ai, agent, 工程化, 思考]
+categories: [AI工程, 架构与方法论]
+tags: [AI, Agent, 工程化, 思考]
 toc: true
 ---
 **什么是agent**
