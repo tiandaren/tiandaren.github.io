@@ -517,7 +517,8 @@ h1 {
 }
 
 @media (min-width: 1180px) {
-  .article-wrap.has-sidenotes .prose section[data-footnotes] {
+  .article-wrap.has-sidenotes .prose section[data-footnotes],
+  .article-wrap.has-sidenotes .prose > blockquote {
     display: none;
   }
 
@@ -558,14 +559,31 @@ h1 {
   }
 
   .sidenote-body p {
+    margin: 0 0 0.45rem;
+  }
+
+  .sidenote-body p:last-child {
+    margin-bottom: 0;
+  }
+
+  .sidenote--footnote .sidenote-body p:first-child {
     display: inline;
-    margin: 0;
   }
 
   .sidenote-body a {
     color: var(--accent);
     text-decoration: underline;
     text-underline-offset: 2px;
+  }
+
+  .sidenote-body img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 6px;
+    margin: 0.35rem 0;
+    border: 1px solid var(--border);
+    cursor: zoom-in;
   }
 }
 
