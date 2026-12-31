@@ -1,0 +1,205 @@
+---
+import { ClientRouter } from 'astro:transitions';
+import { SITE } from '../site.config';
+import Header from '../components/Header.astro';
+import SearchModal from '../components/SearchModal.astro';
+import '../styles/global.css';
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+
+const { title, description = SITE.description } = Astro.props;
+const pageTitle = title ? `${title} | ${SITE.title}` : SITE.title;
+const canonicalURL = new URL(Astro.url.pathname, SITE.url);
+const currentYear = new Date().getFullYear();
+---
+
+<!doctype html>
+<html lang={SITE.lang}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonicalURL} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="alternate" type="application/rss+xml" title={SITE.title} href="/rss.xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalURL} />
+
+    <ClientRouter />
+
+    <script is:inline>
+      (() => {
+        const getTheme = () => {
+          const saved = localStorage.getItem('theme');
+          if (saved === 'light' || saved === 'dark') return saved;
+          return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        };
+        const applyTheme = (doc = document) => {
+          doc.documentElement.setAttribute('data-theme', getTheme());
+        };
+        applyTheme();
+        document.addEventListener('astro:before-swap', (e) => applyTheme(e.newDocument));
+      })();
+    </script>
+  </head>
+  <body>
+    <Header />
+
+    <main class="site-main">
+      <div class="container">
+        <slot />
+      </div>
+    </main>
+
+    <footer class="site-footer" transition:persist="site-footer">
+      <div class="container footer-inner">
+        <span>© {currentYear} {SITE.author}</span>
+        <div class="footer-links">
+          <a href={SITE.github} target="_blank" rel="noopener noreferrer">GitHub</a>
+          <a href="/rss.xml" data-astro-reload>RSS</a>
+        </div>
+      </div>
+    </footer>
+
+    <SearchModal />
+
+    <script is:inline>
+      (() => {
+        if (window.__blogUiInit) return;
+        window.__blogUiInit = true;
+
+        let searchData = null;
+
+        const updateActiveNav = () => {
+          const path = window.location.pathname;
+          document.querySelectorAll('.nav-link[data-nav-href]').forEach((el) => {
+            const href = el.getAttribute('data-nav-href');
+            const active =
+              href === '/'
+                ? path === '/' || path.startsWith('/posts/')
+                : path === href || path.startsWith(href);
+            el.classList.toggle('active', active);
+          });
+          const navLinks = document.getElementById('nav-links');
+          const menuBtn = document.getElementById('menu-toggle');
+          if (navLinks) navLinks.classList.remove('open');
+          if (menuBtn) menuBtn.setAttribute('aria-expanded', 'false');
+        };
+
+        const toggleTheme = () => {
+          const current = document.documentElement.getAttribute('data-theme') || 'light';
+          const next = current === 'dark' ? 'light' : 'dark';
+          document.documentElement.setAttribute('data-theme', next);
+          localStorage.setItem('theme', next);
+        };
+
+        const renderResults = (query) => {
+          const list = document.getElementById('search-results');
+          if (!list || !searchData) return;
+          const q = query.trim().toLowerCase();
+          const matched = q
+            ? searchData.filter((item) => {
+                const hay = `${item.title} ${item.categories.join(' ')} ${item.tags.join(' ')} ${item.content}`.toLowerCase();
+                return hay.includes(q);
+              })
+            : searchData;
+
+          if (!matched.length) {
+            list.innerHTML = '<li class="search-empty">没有找到匹配的文章</li>';
+            return;
+          }
+
+          list.innerHTML = matched
+            .map(
+              (item) => `
+              <li class="search-result-item">
+                <a href="${item.url}">
+                  <div class="search-result-title">${item.title}</div>
+                  <div class="search-result-snippet">${item.date} · ${item.excerpt}</div>
+                </a>
+              </li>`
+            )
+            .join('');
+        };
+
+        const openSearch = async () => {
+          const backdrop = document.getElementById('search-backdrop');
+          const input = document.getElementById('search-input');
+          if (!backdrop || !input) return;
+          backdrop.classList.add('open');
+          backdrop.setAttribute('aria-hidden', 'false');
+          input.value = '';
+          input.focus();
+          if (!searchData) {
+            try {
+              const res = await fetch('/search.json');
+              searchData = await res.json();
+            } catch {
+              searchData = [];
+            }
+          }
+          renderResults('');
+        };
+
+        const closeSearch = () => {
+          const backdrop = document.getElementById('search-backdrop');
+          if (!backdrop) return;
+          backdrop.classList.remove('open');
+          backdrop.setAttribute('aria-hidden', 'true');
+        };
+
+        document.addEventListener('click', (e) => {
+          const target = e.target;
+          if (!(target instanceof Element)) return;
+
+          if (target.closest('#theme-toggle')) {
+            toggleTheme();
+            return;
+          }
+          if (target.closest('#search-trigger')) {
+            openSearch();
+            return;
+          }
+          if (target.closest('#menu-toggle')) {
+            const navLinks = document.getElementById('nav-links');
+            const btn = document.getElementById('menu-toggle');
+            if (navLinks && btn) {
+              const open = navLinks.classList.toggle('open');
+              btn.setAttribute('aria-expanded', String(open));
+            }
+            return;
+          }
+          if (target.id === 'search-backdrop' || target.closest('.search-result-item a')) {
+            closeSearch();
+          }
+        });
+
+        document.addEventListener('input', (e) => {
+          if (e.target instanceof HTMLInputElement && e.target.id === 'search-input') {
+            renderResults(e.target.value);
+          }
+        });
+
+        document.addEventListener('keydown', (e) => {
+          if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+            e.preventDefault();
+            const backdrop = document.getElementById('search-backdrop');
+            if (backdrop?.classList.contains('open')) closeSearch();
+            else openSearch();
+          } else if (e.key === 'Escape') {
+            closeSearch();
+          }
+        });
+
+        document.addEventListener('astro:page-load', updateActiveNav);
+        updateActiveNav();
+      })();
+    </script>
+  </body>
+</html>
