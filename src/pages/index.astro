@@ -3,10 +3,10 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import { SITE } from '../site.config';
 import {
   formatDate,
+  formatWordCount,
   getExcerpt,
   getPostSlug,
   getPublishedPosts,
-  getReadingTime,
 } from '../utils/posts';
 
 const posts = await getPublishedPosts();
@@ -33,7 +33,7 @@ const posts = await getPublishedPosts();
     {
       posts.map((post) => {
         const slug = getPostSlug(post);
-        const readingTime = getReadingTime(post.body);
+        const wordCount = formatWordCount(post.body);
         const categoryLabel = post.data.categories.join(' / ');
         return (
           <li class="post-item">
@@ -49,7 +49,7 @@ const posts = await getPublishedPosts();
                   </>
                 )}
                 <span class="meta-sep">·</span>
-                <span>{readingTime} 分钟阅读</span>
+                <span>{wordCount}</span>
               </div>
             </a>
           </li>
