@@ -21,6 +21,7 @@ const currentYear = new Date().getFullYear();
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#FAF9F6" />
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonicalURL} />
@@ -41,7 +42,10 @@ const currentYear = new Date().getFullYear();
           return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
         };
         const applyTheme = (doc = document) => {
-          doc.documentElement.setAttribute('data-theme', getTheme());
+          const theme = getTheme();
+          doc.documentElement.setAttribute('data-theme', theme);
+          const meta = doc.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', theme === 'dark' ? '#171614' : '#FAF9F6');
         };
         applyTheme();
         document.addEventListener('astro:before-swap', (e) => applyTheme(e.newDocument));
@@ -72,14 +76,11 @@ const currentYear = new Date().getFullYear();
             stroke-linejoin="round"
             aria-hidden="true"
           >
-            <!-- 地面与远方铁轨 -->
             <line x1="1" y1="14.5" x2="43" y2="14.5" opacity="0.45"></line>
-            <!-- 近处马车轮廓 -->
             <rect x="3" y="6.5" width="9" height="5" rx="1.2"></rect>
             <circle cx="5.5" cy="12.5" r="1.8"></circle>
             <circle cx="10.5" cy="12.5" r="1.8"></circle>
             <path d="M12 10.5h3.5"></path>
-            <!-- 远处火车轮廓与轻烟 -->
             <rect x="26" y="9.5" width="6" height="3.2" rx="0.6"></rect>
             <rect x="33" y="8.5" width="6.5" height="4.2" rx="0.6"></rect>
             <line x1="37.5" y1="6.5" x2="37.5" y2="8.5"></line>
@@ -98,6 +99,28 @@ const currentYear = new Date().getFullYear();
       </div>
     </footer>
 
+    <button
+      type="button"
+      class="back-to-top"
+      id="back-to-top"
+      transition:persist="back-to-top"
+      aria-label="回到顶部"
+      title="回到顶部"
+    >
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m18 15-6-6-6 6"></path>
+      </svg>
+    </button>
+
+    <div
+      class="lightbox-backdrop"
+      id="lightbox-backdrop"
+      transition:persist="lightbox"
+      aria-hidden="true"
+    >
+      <img class="lightbox-img" id="lightbox-img" alt="" />
+    </div>
+
     <SearchModal />
 
     <script is:inline>
@@ -106,7 +129,23 @@ const currentYear = new Date().getFullYear();
         window.__blogUiInit = true;
 
         let searchData = null;
+        let searchActiveIdx = 0;
         let tocObserver = null;
+        let scrollRaf = null;
+
+        const escapeHtml = (str) =>
+          String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+
+        const highlightText = (text, query) => {
+          const safe = escapeHtml(text);
+          if (!query) return safe;
+          const escapedQ = escapeHtml(query).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          return safe.replace(new RegExp(`(${escapedQ})`, 'gi'), '<mark class="search-mark">$1</mark>');
+        };
 
         const updateActiveNav = () => {
           const path = window.location.pathname;
@@ -126,6 +165,36 @@ const currentYear = new Date().getFullYear();
           const menuBtn = document.getElementById('menu-toggle');
           if (navLinks) navLinks.classList.remove('open');
           if (menuBtn) menuBtn.setAttribute('aria-expanded', 'false');
+        };
+
+        const updateScrollUI = () => {
+          scrollRaf = null;
+          const bar = document.getElementById('reading-progress');
+          const topBtn = document.getElementById('back-to-top');
+          const isPost = window.location.pathname.startsWith('/posts/');
+          const scrollTop = window.scrollY;
+          const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+
+          if (bar) {
+            if (isPost && docHeight > 80) {
+              const pct = Math.min(100, Math.max(0, (scrollTop / docHeight) * 100));
+              bar.style.width = `${pct}%`;
+              bar.classList.add('visible');
+            } else {
+              bar.style.width = '0%';
+              bar.classList.remove('visible');
+            }
+          }
+
+          if (topBtn) {
+            topBtn.classList.toggle('visible', scrollTop > 360);
+          }
+        };
+
+        const onScroll = () => {
+          if (scrollRaf === null) {
+            scrollRaf = window.requestAnimationFrame(updateScrollUI);
+          }
         };
 
         const initTocSpy = () => {
@@ -159,36 +228,78 @@ const currentYear = new Date().getFullYear();
           setActive(headings[0].id);
         };
 
+        const initCodeCopy = () => {
+          document.querySelectorAll('.prose pre').forEach((pre) => {
+            if (pre.dataset.copyReady === 'true') return;
+            pre.dataset.copyReady = 'true';
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'code-copy-btn';
+            btn.textContent = '复制';
+            btn.addEventListener('click', async () => {
+              const code = pre.querySelector('code')?.textContent ?? pre.textContent ?? '';
+              try {
+                await navigator.clipboard.writeText(code);
+                btn.textContent = '已复制';
+                btn.classList.add('copied');
+                setTimeout(() => {
+                  btn.textContent = '复制';
+                  btn.classList.remove('copied');
+                }, 1600);
+              } catch {
+                btn.textContent = '复制失败';
+              }
+            });
+            pre.appendChild(btn);
+          });
+        };
+
         const toggleTheme = () => {
           const current = document.documentElement.getAttribute('data-theme') || 'light';
           const next = current === 'dark' ? 'light' : 'dark';
           document.documentElement.setAttribute('data-theme', next);
           localStorage.setItem('theme', next);
+          const meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', next === 'dark' ? '#171614' : '#FAF9F6');
+        };
+
+        const updateSearchActiveItem = () => {
+          const items = Array.from(document.querySelectorAll('#search-results .search-result-item'));
+          if (!items.length) return;
+          searchActiveIdx = Math.max(0, Math.min(searchActiveIdx, items.length - 1));
+          items.forEach((item, idx) => {
+            const active = idx === searchActiveIdx;
+            item.classList.toggle('active', active);
+            if (active) item.scrollIntoView({ block: 'nearest' });
+          });
         };
 
         const renderResults = (query) => {
           const list = document.getElementById('search-results');
           if (!list || !searchData) return;
-          const q = query.trim().toLowerCase();
-          const matched = q
+          const q = query.trim();
+          const qLower = q.toLowerCase();
+          const matched = qLower
             ? searchData.filter((item) => {
                 const hay = `${item.title} ${item.categories.join(' ')} ${item.tags.join(' ')} ${item.content}`.toLowerCase();
-                return hay.includes(q);
+                return hay.includes(qLower);
               })
             : searchData;
 
           if (!matched.length) {
             list.innerHTML = '<li class="search-empty">没有找到匹配的文章</li>';
+            searchActiveIdx = 0;
             return;
           }
 
+          searchActiveIdx = 0;
           list.innerHTML = matched
             .map(
-              (item) => `
-              <li class="search-result-item">
-                <a href="${item.url}">
-                  <div class="search-result-title">${item.title}</div>
-                  <div class="search-result-snippet">${item.date} · ${item.excerpt}</div>
+              (item, idx) => `
+              <li class="search-result-item${idx === 0 ? ' active' : ''}">
+                <a href="${escapeHtml(item.url)}">
+                  <div class="search-result-title">${highlightText(item.title, q)}</div>
+                  <div class="search-result-snippet">${escapeHtml(item.date)} · ${highlightText(item.excerpt, q)}</div>
                 </a>
               </li>`
             )
@@ -221,6 +332,23 @@ const currentYear = new Date().getFullYear();
           backdrop.setAttribute('aria-hidden', 'true');
         };
 
+        const openLightbox = (src, alt) => {
+          const backdrop = document.getElementById('lightbox-backdrop');
+          const img = document.getElementById('lightbox-img');
+          if (!backdrop || !img) return;
+          img.setAttribute('src', src);
+          img.setAttribute('alt', alt || '');
+          backdrop.classList.add('open');
+          backdrop.setAttribute('aria-hidden', 'false');
+        };
+
+        const closeLightbox = () => {
+          const backdrop = document.getElementById('lightbox-backdrop');
+          if (!backdrop) return;
+          backdrop.classList.remove('open');
+          backdrop.setAttribute('aria-hidden', 'true');
+        };
+
         document.addEventListener('click', (e) => {
           const target = e.target;
           if (!(target instanceof Element)) return;
@@ -231,6 +359,10 @@ const currentYear = new Date().getFullYear();
           }
           if (target.closest('#search-trigger')) {
             openSearch();
+            return;
+          }
+          if (target.closest('#back-to-top')) {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
             return;
           }
           if (target.closest('#menu-toggle')) {
@@ -244,6 +376,15 @@ const currentYear = new Date().getFullYear();
           }
           if (target.id === 'search-backdrop' || target.closest('.search-result-item a')) {
             closeSearch();
+            return;
+          }
+          if (target.closest('#lightbox-backdrop')) {
+            closeLightbox();
+            return;
+          }
+          if (target.matches('.prose img')) {
+            const src = target.getAttribute('src');
+            if (src) openLightbox(src, target.getAttribute('alt') || '');
           }
         });
 
@@ -259,14 +400,44 @@ const currentYear = new Date().getFullYear();
             const backdrop = document.getElementById('search-backdrop');
             if (backdrop?.classList.contains('open')) closeSearch();
             else openSearch();
-          } else if (e.key === 'Escape') {
+            return;
+          }
+
+          if (e.key === 'Escape') {
             closeSearch();
+            closeLightbox();
+            return;
+          }
+
+          const searchOpen = document.getElementById('search-backdrop')?.classList.contains('open');
+          if (!searchOpen) return;
+
+          if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            searchActiveIdx++;
+            updateSearchActiveItem();
+          } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            searchActiveIdx--;
+            updateSearchActiveItem();
+          } else if (e.key === 'Enter') {
+            const activeLink = document.querySelector('#search-results .search-result-item.active a');
+            if (activeLink instanceof HTMLAnchorElement) {
+              e.preventDefault();
+              closeSearch();
+              activeLink.click();
+            }
           }
         });
+
+        window.addEventListener('scroll', onScroll, { passive: true });
 
         const onPageLoad = () => {
           updateActiveNav();
           initTocSpy();
+          initCodeCopy();
+          updateScrollUI();
+          closeLightbox();
         };
 
         document.addEventListener('astro:page-load', onPageLoad);

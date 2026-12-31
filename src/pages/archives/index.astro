@@ -105,7 +105,7 @@ const years = Array.from(grouped.entries());
       const groups = Array.from(document.querySelectorAll('.archive-group'));
       const summary = document.getElementById('archive-summary');
 
-      const applyFilter = (type, value) => {
+      const applyFilter = (type, value, syncUrl = true) => {
         let visibleCount = 0;
         items.forEach((item) => {
           const cats = (item.getAttribute('data-categories') || '').split(',').filter(Boolean);
@@ -131,14 +131,51 @@ const years = Array.from(grouped.entries());
               ? `共 ${visibleCount} 篇文章`
               : `${type === 'category' ? value : '#' + value} · 共 ${visibleCount} 篇文章`;
         }
+
+        if (syncUrl) {
+          const url = new URL(window.location.href);
+          url.searchParams.delete('category');
+          url.searchParams.delete('tag');
+          if (type === 'category' && value) url.searchParams.set('category', value);
+          if (type === 'tag' && value) url.searchParams.set('tag', value);
+          window.history.replaceState(null, '', url.pathname + url.search);
+        }
+      };
+
+      const activateFromUrl = () => {
+        const params = new URLSearchParams(window.location.search);
+        const cat = params.get('category');
+        const tag = params.get('tag');
+        let type = 'all';
+        let value = '';
+        if (cat) {
+          type = 'category';
+          value = cat;
+        } else if (tag) {
+          type = 'tag';
+          value = tag;
+        }
+        buttons.forEach((b) => {
+          const match =
+            b.getAttribute('data-filter-type') === type &&
+            (b.getAttribute('data-filter-value') || '') === value;
+          b.classList.toggle('active', match);
+        });
+        applyFilter(type, value, false);
       };
 
       bar.addEventListener('click', (e) => {
         const btn = e.target instanceof Element ? e.target.closest('.filter-btn') : null;
         if (!btn) return;
         buttons.forEach((b) => b.classList.toggle('active', b === btn));
-        applyFilter(btn.getAttribute('data-filter-type'), btn.getAttribute('data-filter-value'));
+        applyFilter(
+          btn.getAttribute('data-filter-type') || 'all',
+          btn.getAttribute('data-filter-value') || '',
+          true
+        );
       });
+
+      activateFromUrl();
     };
 
     document.addEventListener('astro:page-load', initArchiveFilters);
