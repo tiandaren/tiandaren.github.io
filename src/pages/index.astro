@@ -17,15 +17,17 @@ const posts = await getPublishedPosts();
     <img
       src={SITE.avatar}
       alt={SITE.author}
-      width="58"
-      height="58"
+      width="56"
+      height="56"
       class="hero-avatar"
     />
     <div>
-      <h1 class="hero-title">{SITE.title}</h1>
+      <h1 class="hero-author">{SITE.author}</h1>
       <p class="hero-tagline">{SITE.tagline}</p>
     </div>
   </section>
+
+  <h2 class="section-label">最新文章</h2>
 
   <ul class="post-list">
     {
@@ -35,20 +37,20 @@ const posts = await getPublishedPosts();
         const categoryLabel = post.data.categories.join(' / ');
         return (
           <li class="post-item">
-            <div class="post-item-meta">
-              <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time>
-              {categoryLabel && (
-                <>
-                  <span class="meta-sep">·</span>
-                  <span>{categoryLabel}</span>
-                </>
-              )}
-              <span class="meta-sep">·</span>
-              <span>{readingTime} 分钟阅读</span>
-            </div>
             <a href={`/posts/${slug}/`} class="post-item-link">
-              <h2 class="post-item-title">{post.data.title}</h2>
+              <h3 class="post-item-title">{post.data.title}</h3>
               <p class="post-item-excerpt">{getExcerpt(post)}</p>
+              <div class="post-item-meta">
+                <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time>
+                {categoryLabel && (
+                  <>
+                    <span class="meta-sep">·</span>
+                    <span>{categoryLabel}</span>
+                  </>
+                )}
+                <span class="meta-sep">·</span>
+                <span>{readingTime} 分钟阅读</span>
+              </div>
             </a>
           </li>
         );

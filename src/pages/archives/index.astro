@@ -2,13 +2,18 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import {
   formatMonthDay,
+  getCategoryTree,
   getPostSlug,
   getPublishedPosts,
+  getTagCounts,
   getYear,
   type PostEntry,
 } from '../../utils/posts';
 
 const posts = await getPublishedPosts();
+const categories = getCategoryTree(posts);
+const tags = getTagCounts(posts);
+
 const grouped = new Map<string, PostEntry[]>();
 for (const post of posts) {
   const year = getYear(post.data.date);
@@ -21,26 +26,122 @@ const years = Array.from(grouped.entries());
 <BaseLayout title="归档">
   <header class="page-header">
     <h1 class="page-title">归档</h1>
-    <p class="page-subtitle">共 {posts.length} 篇文章</p>
+    <p class="page-subtitle" id="archive-summary">共 {posts.length} 篇文章</p>
   </header>
 
-  {
-    years.map(([year, list]) => (
-      <section class="archive-group">
-        <h2 class="archive-year">{year}</h2>
-        <ul class="archive-list">
-          {list.map((post) => (
-            <li class="archive-item">
-              <time class="archive-date" datetime={post.data.date.toISOString()}>
-                {formatMonthDay(post.data.date)}
-              </time>
-              <a href={`/posts/${getPostSlug(post)}/`} class="archive-link">
-                {post.data.title}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </section>
-    ))
-  }
+  <section class="filter-bar" aria-label="按分类或标签筛选">
+    <div class="filter-row">
+      <span class="filter-label">分类</span>
+      <button type="button" class="filter-btn active" data-filter-type="all" data-filter-value="">
+        全部<span class="filter-count">{posts.length}</span>
+      </button>
+      {
+        categories.map((cat) => (
+          <button
+            type="button"
+            class="filter-btn"
+            data-filter-type="category"
+            data-filter-value={cat.name}
+          >
+            {cat.name}<span class="filter-count">{cat.posts.length}</span>
+          </button>
+        ))
+      }
+    </div>
+
+    <div class="filter-row">
+      <span class="filter-label">标签</span>
+      {
+        tags.map((item) => (
+          <button
+            type="button"
+            class="filter-btn"
+            data-filter-type="tag"
+            data-filter-value={item.tag}
+          >
+            #{item.tag}<span class="filter-count">{item.count}</span>
+          </button>
+        ))
+      }
+    </div>
+  </section>
+
+  <div id="archive-timeline">
+    {
+      years.map(([year, list]) => (
+        <section class="archive-group" data-archive-year={year}>
+          <h2 class="archive-year">{year}</h2>
+          <ul class="archive-list">
+            {list.map((post) => (
+              <li
+                class="archive-item"
+                data-categories={post.data.categories.join(',')}
+                data-tags={post.data.tags.join(',')}
+              >
+                <time class="archive-date" datetime={post.data.date.toISOString()}>
+                  {formatMonthDay(post.data.date)}
+                </time>
+                <a href={`/posts/${getPostSlug(post)}/`} class="archive-link">
+                  {post.data.title}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))
+    }
+  </div>
 </BaseLayout>
+
+<script is:inline>
+  (() => {
+    const initArchiveFilters = () => {
+      const bar = document.querySelector('.filter-bar');
+      if (!bar || bar.dataset.bound === 'true') return;
+      bar.dataset.bound = 'true';
+
+      const buttons = Array.from(bar.querySelectorAll('.filter-btn'));
+      const items = Array.from(document.querySelectorAll('.archive-item'));
+      const groups = Array.from(document.querySelectorAll('.archive-group'));
+      const summary = document.getElementById('archive-summary');
+
+      const applyFilter = (type, value) => {
+        let visibleCount = 0;
+        items.forEach((item) => {
+          const cats = (item.getAttribute('data-categories') || '').split(',').filter(Boolean);
+          const tags = (item.getAttribute('data-tags') || '').split(',').filter(Boolean);
+          const show =
+            type === 'all' ||
+            (type === 'category' && cats.includes(value)) ||
+            (type === 'tag' && tags.includes(value));
+          item.hidden = !show;
+          if (show) visibleCount++;
+        });
+
+        groups.forEach((group) => {
+          const hasVisible = Array.from(group.querySelectorAll('.archive-item')).some(
+            (item) => !item.hidden
+          );
+          group.hidden = !hasVisible;
+        });
+
+        if (summary) {
+          summary.textContent =
+            type === 'all'
+              ? `共 ${visibleCount} 篇文章`
+              : `${type === 'category' ? value : '#' + value} · 共 ${visibleCount} 篇文章`;
+        }
+      };
+
+      bar.addEventListener('click', (e) => {
+        const btn = e.target instanceof Element ? e.target.closest('.filter-btn') : null;
+        if (!btn) return;
+        buttons.forEach((b) => b.classList.toggle('active', b === btn));
+        applyFilter(btn.getAttribute('data-filter-type'), btn.getAttribute('data-filter-value'));
+      });
+    };
+
+    document.addEventListener('astro:page-load', initArchiveFilters);
+    initArchiveFilters();
+  })();
+</script>

@@ -21,7 +21,7 @@ export function formatDate(date: Date): string {
   const year = parts.find((p) => p.type === 'year')?.value ?? '';
   const month = parts.find((p) => p.type === 'month')?.value ?? '';
   const day = parts.find((p) => p.type === 'day')?.value ?? '';
-  return `${year}-${month}-${day}`;
+  return `${year}.${month}.${day}`;
 }
 
 export function formatMonthDay(date: Date): string {
@@ -32,7 +32,7 @@ export function formatMonthDay(date: Date): string {
   }).formatToParts(date);
   const month = parts.find((p) => p.type === 'month')?.value ?? '';
   const day = parts.find((p) => p.type === 'day')?.value ?? '';
-  return `${month}-${day}`;
+  return `${month}.${day}`;
 }
 
 export function getYear(date: Date): string {

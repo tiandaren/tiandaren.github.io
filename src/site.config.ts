@@ -8,9 +8,7 @@ export const SITE = {
   github: 'https://github.com/tiandaren',
   lang: 'zh-CN',
   nav: [
-    { label: '首页', href: '/' },
-    { label: '分类', href: '/categories/' },
-    { label: '标签', href: '/tags/' },
+    { label: '文章', href: '/' },
     { label: '归档', href: '/archives/' },
     { label: '导航', href: '/links/' },
     { label: '关于', href: '/about/' },

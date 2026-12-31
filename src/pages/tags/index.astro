@@ -12,12 +12,11 @@ const tags = getTagCounts(posts);
     <p class="page-subtitle">共 {tags.length} 个标签</p>
   </header>
 
-  <div class="pill-list" style="margin-top: 0;">
+  <div class="tag-list" style="margin-top: 0; gap: 0.65rem 1.25rem;">
     {
       tags.map((item) => (
-        <a href={`/tags/${encodeURIComponent(item.tag)}/`} class="pill">
-          <span>#{item.tag}</span>
-          <span style="opacity: 0.6;">{item.count}</span>
+        <a href={`/tags/${encodeURIComponent(item.tag)}/`} class="tag-link" style="font-size: 15px;">
+          #{item.tag}<span class="filter-count">{item.count}</span>
         </a>
       ))
     }
