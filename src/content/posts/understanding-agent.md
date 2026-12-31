@@ -1,6 +1,6 @@
 ---
-title: 理解 Agent：从本质到工程化
-date: 2026-12-30 22:30:16 +0800
+title: 理解agent：是什么、有什么用、怎么用
+date: 2026-10-19 22:30:16 +0800
 categories: [AI工程, 架构与方法论]
 tags: [AI, Agent, 工程化, 思考]
 toc: true
