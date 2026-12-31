@@ -389,7 +389,7 @@ const siteStats = await getSiteStats();
             closeLightbox();
             return;
           }
-          if (target.matches('.prose img')) {
+          if (target.matches('.prose img, .sidenote img')) {
             const src = target.getAttribute('src');
             if (src) openLightbox(src, target.getAttribute('alt') || '');
           }
@@ -438,82 +438,104 @@ const siteStats = await getSiteStats();
         });
 
         let sidenoteResizeTimer = null;
+        let sidenoteEntries = [];
 
         const layoutSidenotes = () => {
           const wrap = document.querySelector('.article-wrap.has-sidenotes');
-          const layer = wrap?.querySelector('.sidenote-layer');
-          if (!wrap || !layer) return;
+          if (!wrap || !sidenoteEntries.length) return;
 
           const wrapTop = wrap.getBoundingClientRect().top + window.scrollY;
           let lastBottom = 0;
 
-          layer.querySelectorAll('.sidenote').forEach((note) => {
-            const refId = note.getAttribute('data-ref-id');
-            const refEl = refId ? document.getElementById(refId) : null;
-            if (!refEl) return;
-            const anchor = refEl.closest('p, li, blockquote, h2, h3') || refEl;
+          sidenoteEntries.forEach(({ note, anchor }) => {
+            if (!anchor || !document.contains(anchor)) return;
             const desiredTop = Math.max(0, anchor.getBoundingClientRect().top + window.scrollY - wrapTop);
             const top = Math.max(desiredTop, lastBottom);
             note.style.top = `${top}px`;
-            lastBottom = top + note.offsetHeight + 14;
+            lastBottom = top + note.offsetHeight + 16;
           });
         };
 
         const initSidenotes = () => {
+          sidenoteEntries = [];
           const wrap = document.querySelector('.article-wrap');
           const prose = wrap?.querySelector('.prose');
-          const footnotes = prose?.querySelector('section[data-footnotes]');
-          if (!wrap || !prose || !footnotes) return;
+          if (!wrap || !prose) return;
 
           wrap.querySelector('.sidenote-layer')?.remove();
+          wrap.classList.remove('has-sidenotes');
 
-          const refs = Array.from(prose.querySelectorAll('a[data-footnote-ref]'));
-          if (!refs.length) return;
+          const sources = Array.from(
+            prose.querySelectorAll(':scope > blockquote, a[data-footnote-ref]')
+          );
+          if (!sources.length) return;
 
           const layer = document.createElement('aside');
           layer.className = 'sidenote-layer';
           layer.setAttribute('aria-label', '侧边批注');
 
-          let created = 0;
-          refs.forEach((ref) => {
-            const href = ref.getAttribute('href') || '';
-            const targetId = href.startsWith('#') ? decodeURIComponent(href.slice(1)) : '';
-            const fnItem = targetId ? document.getElementById(targetId) : null;
-            if (!fnItem) return;
+          sources.forEach((el) => {
+            if (el.tagName === 'BLOCKQUOTE') {
+              let anchor = el.previousElementSibling;
+              while (anchor && anchor.tagName === 'BLOCKQUOTE') {
+                anchor = anchor.previousElementSibling;
+              }
+              if (!anchor) anchor = el.nextElementSibling || prose;
 
-            const clone = fnItem.cloneNode(true);
-            clone.querySelectorAll('a[data-footnote-backref]').forEach((a) => a.remove());
+              const note = document.createElement('div');
+              note.className = 'sidenote sidenote--quote';
 
-            const note = document.createElement('div');
-            note.className = 'sidenote';
-            if (ref.id) note.setAttribute('data-ref-id', ref.id);
+              const body = document.createElement('div');
+              body.className = 'sidenote-body';
+              body.innerHTML = el.innerHTML.trim();
 
-            const num = document.createElement('span');
-            num.className = 'sidenote-num';
-            num.textContent = (ref.textContent || '').trim();
+              note.appendChild(body);
+              layer.appendChild(note);
+              sidenoteEntries.push({ note, anchor });
+            } else {
+              const href = el.getAttribute('href') || '';
+              const targetId = href.startsWith('#') ? decodeURIComponent(href.slice(1)) : '';
+              const fnItem = targetId ? document.getElementById(targetId) : null;
+              if (!fnItem) return;
 
-            const body = document.createElement('span');
-            body.className = 'sidenote-body';
-            body.innerHTML = clone.innerHTML.trim();
+              const clone = fnItem.cloneNode(true);
+              clone.querySelectorAll('a[data-footnote-backref]').forEach((a) => a.remove());
 
-            note.appendChild(num);
-            note.appendChild(body);
-            layer.appendChild(note);
+              const note = document.createElement('div');
+              note.className = 'sidenote sidenote--footnote';
 
-            const setHover = (active) => {
-              ref.classList.toggle('sidenote-active', active);
-              note.classList.toggle('sidenote-active', active);
-            };
-            ref.addEventListener('mouseenter', () => setHover(true));
-            ref.addEventListener('mouseleave', () => setHover(false));
-            note.addEventListener('mouseenter', () => setHover(true));
-            note.addEventListener('mouseleave', () => setHover(false));
-            created++;
+              const num = document.createElement('span');
+              num.className = 'sidenote-num';
+              num.textContent = (el.textContent || '').trim();
+
+              const body = document.createElement('span');
+              body.className = 'sidenote-body';
+              body.innerHTML = clone.innerHTML.trim();
+
+              note.appendChild(num);
+              note.appendChild(body);
+              layer.appendChild(note);
+
+              const anchor = el.closest('p, li, h2, h3') || el;
+              sidenoteEntries.push({ note, anchor });
+
+              const setHover = (active) => {
+                el.classList.toggle('sidenote-active', active);
+                note.classList.toggle('sidenote-active', active);
+              };
+              el.addEventListener('mouseenter', () => setHover(true));
+              el.addEventListener('mouseleave', () => setHover(false));
+              note.addEventListener('mouseenter', () => setHover(true));
+              note.addEventListener('mouseleave', () => setHover(false));
+            }
           });
 
-          if (created > 0) {
+          if (sidenoteEntries.length > 0) {
             wrap.classList.add('has-sidenotes');
             wrap.appendChild(layer);
+            layer.querySelectorAll('img').forEach((img) => {
+              if (!img.complete) img.addEventListener('load', layoutSidenotes, { once: true });
+            });
             window.requestAnimationFrame(layoutSidenotes);
           }
         };
