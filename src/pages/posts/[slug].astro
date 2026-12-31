@@ -41,7 +41,7 @@ const tocHeadings = post.data.toc
           post.data.categories.length > 0 && (
             <>
               <span class="meta-sep">·</span>
-              <a href={`/categories/${post.data.categories.join('/')}/`}>
+              <a href={`/archives/?category=${encodeURIComponent(post.data.categories[0])}`}>
                 {post.data.categories.join(' / ')}
               </a>
             </>
@@ -53,7 +53,7 @@ const tocHeadings = post.data.toc
         post.data.tags.length > 0 && (
           <div class="tag-list">
             {post.data.tags.map((tag) => (
-              <a href={`/tags/${encodeURIComponent(tag)}/`} class="tag-link">
+              <a href={`/archives/?tag=${encodeURIComponent(tag)}`} class="tag-link">
                 #{tag}
               </a>
             ))}
@@ -118,5 +118,9 @@ const tocHeadings = post.data.toc
         </nav>
       )
     }
+
+    <div class="article-footer-back">
+      <a href="/">← 返回文章列表</a>
+    </div>
   </article>
 </BaseLayout>
