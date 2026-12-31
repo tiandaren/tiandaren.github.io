@@ -42,11 +42,16 @@ export function getYear(date: Date): string {
   }).format(date);
 }
 
-export function getReadingTime(body: string = ''): number {
-  const cjkChars = (body.match(/[\u4e00-\u9fff]/g) ?? []).length;
-  const latinWords = (body.replace(/[\u4e00-\u9fff]/g, ' ').match(/[A-Za-z0-9_]+/g) ?? []).length;
-  const minutes = Math.ceil(cjkChars / 400 + latinWords / 200);
-  return Math.max(1, minutes);
+export function getWordCount(body: string = ''): number {
+  const plain = stripMarkdown(body);
+  const cjkChars = (plain.match(/[\u4e00-\u9fff]/g) ?? []).length;
+  const latinWords = (plain.replace(/[\u4e00-\u9fff]/g, ' ').match(/[A-Za-z0-9_]+/g) ?? []).length;
+  return cjkChars + latinWords;
+}
+
+export function formatWordCount(body: string = ''): string {
+  const count = getWordCount(body);
+  return `${new Intl.NumberFormat('zh-CN').format(count)} 字`;
 }
 
 export function stripMarkdown(markdown: string = ''): string {

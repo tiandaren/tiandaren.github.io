@@ -2,11 +2,11 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import {
   formatDate,
+  formatWordCount,
   getAllCategoryPaths,
   getExcerpt,
   getPostSlug,
   getPublishedPosts,
-  getReadingTime,
 } from '../../utils/posts';
 
 export async function getStaticPaths() {
@@ -37,7 +37,7 @@ const { label, posts } = Astro.props;
             <div class="post-item-meta">
               <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time>
               <span class="meta-sep">·</span>
-              <span>{getReadingTime(post.body)} 分钟阅读</span>
+              <span>{formatWordCount(post.body)}</span>
             </div>
           </a>
         </li>
