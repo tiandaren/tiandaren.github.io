@@ -1,0 +1,15 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../site.config';
+---
+
+<BaseLayout title="关于">
+  <header class="page-header">
+    <h1 class="page-title">关于</h1>
+  </header>
+
+  <div class="prose">
+    <p>这里是 <strong>{SITE.author}</strong> 的个人博客 <strong>{SITE.title}</strong>。</p>
+    <p>{SITE.tagline}</p>
+  </div>
+</BaseLayout>

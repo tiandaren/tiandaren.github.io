@@ -1,0 +1,46 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import {
+  formatMonthDay,
+  getPostSlug,
+  getPublishedPosts,
+  getYear,
+  type PostEntry,
+} from '../../utils/posts';
+
+const posts = await getPublishedPosts();
+const grouped = new Map<string, PostEntry[]>();
+for (const post of posts) {
+  const year = getYear(post.data.date);
+  if (!grouped.has(year)) grouped.set(year, []);
+  grouped.get(year)!.push(post);
+}
+const years = Array.from(grouped.entries());
+---
+
+<BaseLayout title="归档">
+  <header class="page-header">
+    <h1 class="page-title">归档</h1>
+    <p class="page-subtitle">共 {posts.length} 篇文章</p>
+  </header>
+
+  {
+    years.map(([year, list]) => (
+      <section class="archive-group">
+        <h2 class="archive-year">{year}</h2>
+        <ul class="archive-list">
+          {list.map((post) => (
+            <li class="archive-item">
+              <time class="archive-date" datetime={post.data.date.toISOString()}>
+                {formatMonthDay(post.data.date)}
+              </time>
+              <a href={`/posts/${getPostSlug(post)}/`} class="archive-link">
+                {post.data.title}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))
+  }
+</BaseLayout>

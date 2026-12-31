@@ -1,0 +1,108 @@
+---
+import { render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import {
+  formatDate,
+  getExcerpt,
+  getPostSlug,
+  getPublishedPosts,
+  getReadingTime,
+} from '../../utils/posts';
+
+export async function getStaticPaths() {
+  const posts = await getPublishedPosts();
+  return posts.map((post, index) => ({
+    params: { slug: getPostSlug(post) },
+    props: {
+      post,
+      newerPost: index > 0 ? posts[index - 1] : null,
+      olderPost: index < posts.length - 1 ? posts[index + 1] : null,
+    },
+  }));
+}
+
+const { post, newerPost, olderPost } = Astro.props;
+const { Content, headings } = await render(post);
+const readingTime = getReadingTime(post.body);
+const tocHeadings = post.data.toc
+  ? headings.filter((h) => h.depth >= 2 && h.depth <= 3)
+  : [];
+---
+
+<BaseLayout title={post.data.title} description={getExcerpt(post, 150)}>
+  <article>
+    <header class="article-header">
+      <a href="/" class="back-link">← 返回首页</a>
+      <h1 class="article-title">{post.data.title}</h1>
+      <div class="article-meta">
+        <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time>
+        <span class="meta-sep">·</span>
+        <span>{readingTime} 分钟阅读</span>
+        {
+          post.data.categories.length > 0 && (
+            <>
+              <span class="meta-sep">·</span>
+              <a href={`/categories/${post.data.categories.join('/')}/`}>
+                {post.data.categories.join(' / ')}
+              </a>
+            </>
+          )
+        }
+      </div>
+
+      {
+        post.data.tags.length > 0 && (
+          <div class="pill-list">
+            {post.data.tags.map((tag) => (
+              <a href={`/tags/${encodeURIComponent(tag)}/`} class="pill">
+                #{tag}
+              </a>
+            ))}
+          </div>
+        )
+      }
+    </header>
+
+    {
+      tocHeadings.length > 0 && (
+        <aside class="toc-box" aria-label="文章目录">
+          <p class="toc-title">目录</p>
+          <ul class="toc-list">
+            {tocHeadings.map((h) => (
+              <li class={h.depth === 3 ? 'toc-depth-3' : undefined}>
+                <a href={`#${h.slug}`}>{h.text}</a>
+              </li>
+            ))}
+          </ul>
+        </aside>
+      )
+    }
+
+    <div class="prose">
+      <Content />
+    </div>
+
+    {
+      (newerPost || olderPost) && (
+        <nav class="post-nav" aria-label="文章导航">
+          <div>
+            {olderPost && (
+              <a href={`/posts/${getPostSlug(olderPost)}/`} class="post-nav-card">
+                <span class="post-nav-label">← 上一篇</span>
+                <span class="post-nav-title">{olderPost.data.title}</span>
+              </a>
+            )}
+          </div>
+          <div>
+            {newerPost && (
+              <a href={`/posts/${getPostSlug(newerPost)}/`} class="post-nav-card next">
+                <span class="post-nav-label">下一篇 →</span>
+                <span class="post-nav-title">{newerPost.data.title}</span>
+              </a>
+            )}
+          </div>
+        </nav>
+      )
+    }
+  </article>
+</BaseLayout>

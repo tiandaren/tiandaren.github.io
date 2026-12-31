@@ -1,0 +1,25 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getPublishedPosts, getTagCounts } from '../../utils/posts';
+
+const posts = await getPublishedPosts();
+const tags = getTagCounts(posts);
+---
+
+<BaseLayout title="标签">
+  <header class="page-header">
+    <h1 class="page-title">标签</h1>
+    <p class="page-subtitle">共 {tags.length} 个标签</p>
+  </header>
+
+  <div class="pill-list" style="margin-top: 0;">
+    {
+      tags.map((item) => (
+        <a href={`/tags/${encodeURIComponent(item.tag)}/`} class="pill">
+          <span>#{item.tag}</span>
+          <span style="opacity: 0.6;">{item.count}</span>
+        </a>
+      ))
+    }
+  </div>
+</BaseLayout>
