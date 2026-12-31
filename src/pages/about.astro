@@ -1,12 +1,37 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import WritingStatsChart from '../components/WritingStatsChart.astro';
 import { SITE } from '../site.config';
+import {
+  formatApproxWords,
+  formatBuildTime,
+  getLast12MonthsStats,
+  getPublishedPosts,
+  getSiteStats,
+} from '../utils/posts';
+
+const posts = await getPublishedPosts();
+const stats = await getSiteStats();
+const monthly = getLast12MonthsStats(posts);
+const buildTime = formatBuildTime();
 ---
 
 <BaseLayout title="关于">
-  <header class="page-header">
+  <header class="page-header about-header">
     <h1 class="page-title">关于</h1>
+    <div class="about-stats-meta">
+      <p>共 {stats.postCount} 篇文章，约 {formatApproxWords(stats.totalWords)}</p>
+      <p class="build-time">
+        构建于 {buildTime} <span class="build-check" aria-hidden="true">✓</span>
+      </p>
+    </div>
   </header>
+
+  <WritingStatsChart
+    months={monthly.months}
+    totalPosts={monthly.totalPosts}
+    totalWords={monthly.totalWords}
+  />
 
   <div class="prose">
     <p>这里是 <strong>{SITE.author}</strong> 的个人博客 <strong>{SITE.title}</strong>。</p>

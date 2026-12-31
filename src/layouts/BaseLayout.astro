@@ -1,6 +1,7 @@
 ---
 import { ClientRouter } from 'astro:transitions';
 import { SITE } from '../site.config';
+import { getSiteStats } from '../utils/posts';
 import Header from '../components/Header.astro';
 import SearchModal from '../components/SearchModal.astro';
 import '../styles/global.css';
@@ -14,6 +15,7 @@ const { title, description = SITE.description } = Astro.props;
 const pageTitle = title ? `${title} | ${SITE.title}` : SITE.title;
 const canonicalURL = new URL(Astro.url.pathname, SITE.url);
 const currentYear = new Date().getFullYear();
+const siteStats = await getSiteStats();
 ---
 
 <!doctype html>
@@ -90,7 +92,12 @@ const currentYear = new Date().getFullYear();
             <circle cx="35" cy="13.4" r="0.9"></circle>
             <circle cx="38" cy="13.4" r="0.9"></circle>
           </svg>
-          <span>© {currentYear} {SITE.author}</span>
+          <span>
+            © {currentYear} {SITE.author}
+            <span class="footer-stats">
+              {' '}· {siteStats.postCount} 篇文章 · {siteStats.formattedWords} 字
+            </span>
+          </span>
         </div>
         <div class="footer-links">
           <a href={SITE.github} target="_blank" rel="noopener noreferrer">GitHub</a>

@@ -138,3 +138,104 @@ export function getTagCounts(posts: PostEntry[]): { tag: string; count: number; 
     .map(([tag, list]) => ({ tag, count: list.length, posts: list }))
     .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag, 'zh-CN'));
 }
+
+export interface SiteStats {
+  postCount: number;
+  totalWords: number;
+  formattedWords: string;
+}
+
+export async function getSiteStats(): Promise<SiteStats> {
+  const posts = await getPublishedPosts();
+  const totalWords = posts.reduce((sum, post) => sum + getWordCount(post.body), 0);
+  return {
+    postCount: posts.length,
+    totalWords,
+    formattedWords: new Intl.NumberFormat('zh-CN').format(totalWords),
+  };
+}
+
+export function formatApproxWords(words: number): string {
+  if (words >= 10000) {
+    return `${(words / 10000).toFixed(2)} 万字`;
+  }
+  return `${new Intl.NumberFormat('zh-CN').format(words)} 字`;
+}
+
+export function formatBuildTime(date: Date = new Date()): string {
+  const parts = new Intl.DateTimeFormat('zh-CN', {
+    timeZone: 'Asia/Shanghai',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+  }).formatToParts(date);
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? '';
+  return `${get('year')}/${get('month')}/${get('day')} ${get('hour')}:${get('minute')}:${get('second')}`;
+}
+
+export interface MonthlyStat {
+  key: string;
+  year: number;
+  month: number;
+  label: string;
+  posts: number;
+  words: number;
+}
+
+export function getLast12MonthsStats(
+  posts: PostEntry[],
+  now: Date = new Date()
+): { months: MonthlyStat[]; totalPosts: number; totalWords: number } {
+  const shanghaiParts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Shanghai',
+    year: 'numeric',
+    month: 'numeric',
+  }).formatToParts(now);
+  const curYear = Number(shanghaiParts.find((p) => p.type === 'year')?.value ?? now.getFullYear());
+  const curMonth = Number(shanghaiParts.find((p) => p.type === 'month')?.value ?? now.getMonth() + 1);
+
+  const months: MonthlyStat[] = [];
+  const byKey = new Map<string, MonthlyStat>();
+
+  for (let i = 11; i >= 0; i--) {
+    const d = new Date(Date.UTC(curYear, curMonth - 1 - i, 1));
+    const y = d.getUTCFullYear();
+    const m = d.getUTCMonth() + 1;
+    const key = `${y}-${String(m).padStart(2, '0')}`;
+    const entry: MonthlyStat = {
+      key,
+      year: y,
+      month: m,
+      label: `${m}月`,
+      posts: 0,
+      words: 0,
+    };
+    months.push(entry);
+    byKey.set(key, entry);
+  }
+
+  for (const post of posts) {
+    const pParts = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'Asia/Shanghai',
+      year: 'numeric',
+      month: 'numeric',
+    }).formatToParts(post.data.date);
+    const py = Number(pParts.find((p) => p.type === 'year')?.value);
+    const pm = Number(pParts.find((p) => p.type === 'month')?.value);
+    const key = `${py}-${String(pm).padStart(2, '0')}`;
+    const bucket = byKey.get(key);
+    if (bucket) {
+      bucket.posts += 1;
+      bucket.words += getWordCount(post.body);
+    }
+  }
+
+  const totalPosts = months.reduce((s, m) => s + m.posts, 0);
+  const totalWords = months.reduce((s, m) => s + m.words, 0);
+  return { months, totalPosts, totalWords };
+}
+

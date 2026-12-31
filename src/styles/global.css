@@ -1049,8 +1049,162 @@ h1 {
   color: var(--accent);
 }
 
+/* About writing stats & 12-month chart */
+.about-stats-meta {
+  margin-top: 0.65rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.about-stats-meta p {
+  margin: 0;
+}
+
+.build-time {
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.build-check {
+  color: #4f8a5b;
+  margin-left: 0.15rem;
+}
+
+[data-theme='dark'] .build-check {
+  color: #7cc48a;
+}
+
+.stats-chart-wrap {
+  margin: 0 0 2.5rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.stats-chart-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+
+.chart-grid {
+  stroke: var(--border);
+  stroke-width: 1;
+  stroke-dasharray: 2 3;
+}
+
+.chart-axis-text {
+  fill: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.chart-bar {
+  fill: #E3DACC;
+  transition: fill 0.15s ease;
+}
+
+[data-theme='dark'] .chart-bar {
+  fill: #34302A;
+}
+
+.chart-bar:hover {
+  fill: var(--accent);
+}
+
+.chart-line {
+  stroke: var(--text);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  opacity: 0.78;
+}
+
+.chart-dot {
+  fill: var(--bg);
+  stroke: var(--text-muted);
+  stroke-width: 1.4;
+}
+
+.chart-dot.active {
+  fill: var(--accent);
+  stroke: var(--bg);
+  stroke-width: 1.5;
+}
+
+.stats-chart-footer {
+  margin-top: 0.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.stats-legend {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.legend-swatch.bar {
+  width: 11px;
+  height: 11px;
+  border-radius: 2px;
+  background-color: #E3DACC;
+}
+
+[data-theme='dark'] .legend-swatch.bar {
+  background-color: #34302A;
+}
+
+.legend-swatch.line {
+  width: 14px;
+  height: 2px;
+  background-color: var(--text);
+  opacity: 0.78;
+  position: relative;
+}
+
+.legend-swatch.line::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background-color: var(--accent);
+  transform: translate(-50%, -50%);
+}
+
+.stats-caption {
+  margin: 0;
+}
+
+.footer-stats {
+  color: var(--text-muted);
+}
+
 /* Mobile */
 @media (max-width: 640px) {
+  .footer-inner {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+
   .back-to-top {
     right: 1rem;
     bottom: 1.25rem;
